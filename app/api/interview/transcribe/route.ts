@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getOpenAIClient, isTranscriptionAvailable, getAIProvider } from '@/lib/openai';
+import { getOpenAIClient, isTranscriptionAvailable, getAIProvider, getModelName } from '@/lib/openai';
 
 export async function POST(request: NextRequest) {
   try {
@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
     // Convert File to format accepted by OpenAI
     const transcription = await openai.audio.transcriptions.create({
       file: audioFile,
-      model: 'whisper-1',
+      model: getModelName('transcription'),
       language: 'en',
     });
 
