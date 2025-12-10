@@ -13,7 +13,7 @@ An AI-powered interview practice application that helps you prepare for job inte
 
 ## Tech Stack
 
-- **Frontend**: Next.js 15, React, TypeScript, Tailwind CSS
+- **Frontend**: Next.js 16, React, TypeScript, Tailwind CSS
 - **Backend**: Next.js API Routes
 - **AI**: OpenAI GPT-3.5 (questions & feedback), Whisper (transcription)
 - **Audio**: Web Audio API (MediaRecorder)

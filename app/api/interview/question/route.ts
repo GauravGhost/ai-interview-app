@@ -14,17 +14,19 @@ export async function POST(request: NextRequest) {
 
     const openai = getOpenAIClient();
 
-    const difficultyContext = {
+    const difficultyContext: Record<string, string> = {
       easy: 'Keep the question straightforward and focus on basic concepts.',
       medium: 'Ask a moderately challenging question that requires some experience.',
       hard: 'Ask an advanced, thought-provoking question that tests deep expertise.',
     };
 
+    const contextText = difficultyContext[difficulty.toLowerCase()] || difficultyContext.medium;
+
     const prompt = `You are an experienced interviewer conducting a ${difficulty} difficulty interview for a ${role} position.
 
 Generate a single, relevant interview question (Question #${questionNumber}) for this role.
 
-${difficultyContext[difficulty as keyof typeof difficultyContext]}
+${contextText}
 
 Just provide the question without any preamble or additional text.`;
 
