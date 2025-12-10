@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getOpenAIClient } from '@/lib/openai';
+import { getOpenAIClient, getModelName } from '@/lib/openai';
 
 export async function POST(request: NextRequest) {
   try {
@@ -13,6 +13,7 @@ export async function POST(request: NextRequest) {
     }
 
     const openai = getOpenAIClient();
+    const model = getModelName('chat');
 
     const prompt = `You are an expert interviewer providing feedback on an interview response.
 
@@ -34,7 +35,7 @@ Provide detailed, constructive feedback on this answer. Include:
 Be encouraging but honest. Format your feedback in a clear, easy-to-read manner.`;
 
     const completion = await openai.chat.completions.create({
-      model: 'gpt-3.5-turbo',
+      model: model,
       messages: [
         {
           role: 'system',

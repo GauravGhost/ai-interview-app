@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getOpenAIClient } from '@/lib/openai';
+import { getOpenAIClient, getModelName } from '@/lib/openai';
 
 export async function POST(request: NextRequest) {
   try {
@@ -13,6 +13,7 @@ export async function POST(request: NextRequest) {
     }
 
     const openai = getOpenAIClient();
+    const model = getModelName('chat');
 
     const difficultyContext: Record<string, string> = {
       easy: 'Keep the question straightforward and focus on basic concepts.',
@@ -31,7 +32,7 @@ ${contextText}
 Just provide the question without any preamble or additional text.`;
 
     const completion = await openai.chat.completions.create({
-      model: 'gpt-3.5-turbo',
+      model: model,
       messages: [
         {
           role: 'system',

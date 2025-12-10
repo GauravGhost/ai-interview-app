@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getOpenAIClient } from '@/lib/openai';
+import { getOpenAIClient, isTranscriptionAvailable, getAIProvider } from '@/lib/openai';
 
 export async function POST(request: NextRequest) {
   try {
@@ -9,6 +9,18 @@ export async function POST(request: NextRequest) {
     if (!audioFile) {
       return NextResponse.json(
         { error: 'Audio file is required' },
+        { status: 400 }
+      );
+    }
+
+    // Check if transcription is available for the current provider
+    if (!isTranscriptionAvailable()) {
+      const provider = getAIProvider();
+      return NextResponse.json(
+        { 
+          error: `Audio transcription is not available for provider: ${provider}. Please use OpenAI provider for transcription support.`,
+          fallback: 'Please type your response instead of recording audio.' 
+        },
         { status: 400 }
       );
     }
