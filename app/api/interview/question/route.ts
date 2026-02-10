@@ -3,17 +3,20 @@ import { getOpenAIClient, getModelName } from '@/lib/openai';
 
 export async function POST(request: NextRequest) {
   try {
-    const { role, difficulty, questionNumber } = await request.json();
+    const { role, difficulty, questionNumber, previousQuestions } = await request.json();
 
-    if (!role || !difficulty) {
+    // Use role as topic if topic is not provided
+    const topic = role;
+
+    if (!topic) {
       return NextResponse.json(
-        { error: 'Role and difficulty are required' },
+        { error: 'Role is required' },
         { status: 400 }
       );
     }
 
-    const openai = getOpenAIClient();
-    const model = getModelName('chat');
+    const openai = await getOpenAIClient();
+    const model = await getModelName('chat');
 
     const difficultyContext: Record<string, string> = {
       easy: 'Keep the question straightforward and focus on basic concepts.',
@@ -23,11 +26,18 @@ export async function POST(request: NextRequest) {
 
     const contextText = difficultyContext[difficulty.toLowerCase()] || difficultyContext.medium;
 
-    const prompt = `You are an experienced interviewer conducting a ${difficulty} difficulty interview for a ${role} position.
+    const currentQuestionNumber = questionNumber || (previousQuestions?.length || 0) + 1;
+    
+    const prompt = `You are an experienced interviewer conducting a ${difficulty} difficulty interview about ${topic}.
 
-Generate a single, relevant interview question (Question #${questionNumber}) for this role.
+Generate a single, relevant interview question (Question #${currentQuestionNumber}) about ${topic}.
 
 ${contextText}
+
+${previousQuestions && previousQuestions.length > 0 ? 
+  `Previous questions asked: ${previousQuestions.join(', ')}. Make sure this question is different and doesn't repeat previous topics.` : 
+  ''
+}
 
 Just provide the question without any preamble or additional text.`;
 

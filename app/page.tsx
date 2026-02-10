@@ -17,7 +17,7 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
+    <div className="min-h-screen bg-linear-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
       <div className="container mx-auto px-4 py-16">
         <div className="max-w-2xl mx-auto">
           <div className="text-center mb-12">
@@ -61,12 +61,20 @@ export default function Home() {
                 </select>
               </div>
 
-              <button
-                onClick={handleStartInterview}
-                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-4 px-6 rounded-lg transition duration-200 transform hover:scale-105"
-              >
-                Start Interview
-              </button>
+              <div className="flex gap-4">
+                <button
+                  onClick={handleStartInterview}
+                  className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-4 px-6 rounded-lg transition duration-200 transform hover:scale-105"
+                >
+                  Start Interview
+                </button>
+                <button
+                  onClick={() => router.push('/config')}
+                  className="bg-gray-600 hover:bg-gray-700 text-white font-semibold py-4 px-6 rounded-lg transition duration-200"
+                >
+                  ⚙️ Config
+                </button>
+              </div>
             </div>
 
             <div className="mt-8 pt-6 border-t border-gray-200 dark:border-gray-700">
@@ -76,19 +84,19 @@ export default function Home() {
               <ul className="space-y-2 text-gray-600 dark:text-gray-300">
                 <li className="flex items-start">
                   <span className="text-indigo-600 mr-2">1.</span>
-                  AI generates relevant interview questions for your role
+                  <span>AI generates relevant interview questions for your role</span>
                 </li>
                 <li className="flex items-start">
                   <span className="text-indigo-600 mr-2">2.</span>
-                  Record your audio response to each question
+                  <span>Record your audio response to each question</span>
                 </li>
                 <li className="flex items-start">
                   <span className="text-indigo-600 mr-2">3.</span>
-                  Get instant AI-powered feedback on your answers
+                  <span>Get instant AI-powered feedback on your answers</span>
                 </li>
                 <li className="flex items-start">
                   <span className="text-indigo-600 mr-2">4.</span>
-                  Improve your interview skills with detailed insights
+                  <span>Improve your interview skills with detailed insights</span>
                 </li>
               </ul>
             </div>

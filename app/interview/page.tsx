@@ -14,8 +14,10 @@ function InterviewContent() {
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [transcription, setTranscription] = useState('');
   const [feedback, setFeedback] = useState('');
+  const [aiAnswer, setAiAnswer] = useState('');
   const [questionNumber, setQuestionNumber] = useState(1);
   const [showFeedback, setShowFeedback] = useState(false);
+  const [activeTab, setActiveTab] = useState<'feedback' | 'answer'>('feedback');
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
@@ -38,6 +40,7 @@ function InterviewContent() {
     setShowFeedback(false);
     setTranscription('');
     setFeedback('');
+    setAiAnswer('');
     setAudioBlob(null);
     
     try {
@@ -116,20 +119,36 @@ function InterviewContent() {
       const transcribeData = await transcribeResponse.json();
       setTranscription(transcribeData.transcription);
 
-      // Get feedback
-      const feedbackResponse = await fetch('/api/interview/feedback', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          question,
-          answer: transcribeData.transcription,
-          role,
-          difficulty,
+      // Get feedback and AI answer in parallel
+      const [feedbackResponse, answerResponse] = await Promise.all([
+        fetch('/api/interview/feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            question,
+            answer: transcribeData.transcription,
+            role,
+            difficulty,
+          }),
         }),
-      });
+        fetch('/api/interview/answer', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            question,
+            role,
+            difficulty,
+          }),
+        })
+      ]);
       
-      const feedbackData = await feedbackResponse.json();
+      const [feedbackData, answerData] = await Promise.all([
+        feedbackResponse.json(),
+        answerResponse.json()
+      ]);
+      
       setFeedback(feedbackData.feedback);
+      setAiAnswer(answerData.answer);
       setShowFeedback(true);
     } catch (error) {
       console.error('Error submitting response:', error);
@@ -238,13 +257,55 @@ function InterviewContent() {
                 </div>
               )}
 
-              {feedback && (
+              {(feedback || aiAnswer) && (
                 <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8">
-                  <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
-                    AI Feedback:
-                  </h3>
-                  <div className="text-gray-700 dark:text-gray-300 whitespace-pre-wrap">
-                    {feedback}
+                  {/* Tab Navigation */}
+                  <div className="flex border-b border-gray-200 dark:border-gray-700 mb-6">
+                    <button
+                      onClick={() => setActiveTab('feedback')}
+                      className={`px-6 py-3 font-medium text-sm transition-colors duration-200 border-b-2 ${
+                        activeTab === 'feedback'
+                          ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
+                          : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+                      }`}
+                    >
+                      AI Feedback
+                    </button>
+                    <button
+                      onClick={() => setActiveTab('answer')}
+                      className={`px-6 py-3 font-medium text-sm transition-colors duration-200 border-b-2 ${
+                        activeTab === 'answer'
+                          ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
+                          : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+                      }`}
+                    >
+                      AI Answer
+                    </button>
+                  </div>
+
+                  {/* Tab Content */}
+                  <div className="min-h-[200px]">
+                    {activeTab === 'feedback' && feedback && (
+                      <div>
+                        <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
+                          AI Feedback on Your Response:
+                        </h3>
+                        <div className="text-gray-700 dark:text-gray-300 whitespace-pre-wrap">
+                          {feedback}
+                        </div>
+                      </div>
+                    )}
+                    
+                    {activeTab === 'answer' && aiAnswer && (
+                      <div>
+                        <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
+                          Model Answer:
+                        </h3>
+                        <div className="text-gray-700 dark:text-gray-300 whitespace-pre-wrap">
+                          {aiAnswer}
+                        </div>
+                      </div>
+                    )}
                   </div>
                   
                   <div className="mt-6 flex gap-4">

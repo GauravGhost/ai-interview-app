@@ -1,4 +1,5 @@
 import OpenAI from 'openai';
+import dbManager, { AIConfig } from './database';
 
 // Client cache with provider-specific instances
 const clientCache: Record<string, OpenAI> = {};
@@ -6,8 +7,25 @@ const clientCache: Record<string, OpenAI> = {};
 // Supported AI providers
 export type AIProvider = 'openai' | 'ollama' | 'custom';
 
-// Get the configured AI provider from environment
-export function getAIProvider(): AIProvider {
+// Get the active configuration from database
+async function getActiveConfig(): Promise<AIConfig | null> {
+  try {
+    return await dbManager.getActiveConfig();
+  } catch (error) {
+    console.error('Error fetching active config:', error);
+    return null;
+  }
+}
+
+// Get the configured AI provider from database or fallback to environment
+export async function getAIProvider(): Promise<AIProvider> {
+  const activeConfig = await getActiveConfig();
+  
+  if (activeConfig) {
+    return activeConfig.provider;
+  }
+  
+  // Fallback to environment variables
   const provider = process.env.AI_PROVIDER?.toLowerCase();
   
   // Validate provider
@@ -19,15 +37,29 @@ export function getAIProvider(): AIProvider {
 }
 
 // Get the model name based on provider
-export function getModelName(modelType: 'chat' | 'transcription'): string {
-  const provider = getAIProvider();
+export async function getModelName(modelType: 'chat' | 'transcription'): Promise<string> {
+  const activeConfig = await getActiveConfig();
+  const provider = await getAIProvider();
   
   if (modelType === 'transcription') {
     // Transcription only works with OpenAI Whisper for now
     return 'whisper-1';
   }
   
-  // Chat models
+  // Chat models - prefer database config over environment
+  if (activeConfig) {
+    switch (provider) {
+      case 'ollama':
+        return activeConfig.ollama_model || 'llama2';
+      case 'custom':
+        return activeConfig.custom_model || 'gpt-3.5-turbo';
+      case 'openai':
+      default:
+        return activeConfig.openai_model || 'gpt-3.5-turbo';
+    }
+  }
+  
+  // Fallback to environment variables
   switch (provider) {
     case 'ollama':
       return process.env.OLLAMA_MODEL || 'llama2';
@@ -40,55 +72,71 @@ export function getModelName(modelType: 'chat' | 'transcription'): string {
 }
 
 // Get OpenAI client (or OpenAI-compatible client)
-export function getOpenAIClient() {
-  const provider = getAIProvider();
+export async function getOpenAIClient(): Promise<OpenAI> {
+  const activeConfig = await getActiveConfig();
+  const provider = await getAIProvider();
   
-  // Return cached client if available for this provider
-  if (clientCache[provider]) {
-    return clientCache[provider];
+  // Create a cache key that includes config ID to handle config changes
+  const cacheKey = activeConfig ? `${provider}-${activeConfig.id}` : provider;
+  
+  // Return cached client if available for this provider/config
+  if (clientCache[cacheKey]) {
+    return clientCache[cacheKey];
   }
   
   // For Ollama, use OpenAI-compatible endpoint
   if (provider === 'ollama') {
-    const baseURL = process.env.OLLAMA_BASE_URL || 'http://localhost:11434/v1';
+    const baseURL = activeConfig?.ollama_base_url || process.env.OLLAMA_BASE_URL || 'http://localhost:11434/v1';
     
-    clientCache[provider] = new OpenAI({
+    clientCache[cacheKey] = new OpenAI({
       apiKey: 'ollama', // Ollama doesn't require a real API key
       baseURL: baseURL,
     });
     
-    return clientCache[provider];
+    return clientCache[cacheKey];
   }
   
   // For custom OpenAI-compatible endpoints
   if (provider === 'custom') {
-    if (!process.env.CUSTOM_API_KEY || !process.env.CUSTOM_BASE_URL) {
-      throw new Error('CUSTOM_API_KEY and CUSTOM_BASE_URL are required for custom provider');
+    const apiKey = activeConfig?.custom_api_key || process.env.CUSTOM_API_KEY;
+    const baseURL = activeConfig?.custom_base_url || process.env.CUSTOM_BASE_URL;
+    
+    if (!apiKey || !baseURL) {
+      throw new Error('Custom API key and base URL are required for custom provider');
     }
     
-    clientCache[provider] = new OpenAI({
-      apiKey: process.env.CUSTOM_API_KEY,
-      baseURL: process.env.CUSTOM_BASE_URL,
+    clientCache[cacheKey] = new OpenAI({
+      apiKey: apiKey,
+      baseURL: baseURL,
     });
     
-    return clientCache[provider];
+    return clientCache[cacheKey];
   }
   
   // Default OpenAI
-  if (!process.env.OPENAI_API_KEY) {
-    throw new Error('OPENAI_API_KEY is not set in environment variables');
+  const apiKey = activeConfig?.openai_api_key || process.env.OPENAI_API_KEY;
+  
+  if (!apiKey) {
+    throw new Error('OpenAI API key is not configured. Please set up your configuration in /config');
   }
   
-  clientCache[provider] = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
+  clientCache[cacheKey] = new OpenAI({
+    apiKey: apiKey,
   });
   
-  return clientCache[provider];
+  return clientCache[cacheKey];
 }
 
 // Check if transcription is available for current provider
-export function isTranscriptionAvailable(): boolean {
-  const provider = getAIProvider();
+export async function isTranscriptionAvailable(): Promise<boolean> {
+  const provider = await getAIProvider();
   // Currently only OpenAI supports Whisper transcription
   return provider === 'openai';
+}
+
+// Clear the client cache (useful when configurations change)
+export function clearClientCache(): void {
+  Object.keys(clientCache).forEach(key => {
+    delete clientCache[key];
+  });
 }

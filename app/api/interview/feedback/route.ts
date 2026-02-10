@@ -3,7 +3,7 @@ import { getOpenAIClient, getModelName } from '@/lib/openai';
 
 export async function POST(request: NextRequest) {
   try {
-    const { question, answer, role, difficulty } = await request.json();
+    const { question, answer, topic, difficulty } = await request.json();
 
     if (!question || !answer) {
       return NextResponse.json(
@@ -12,13 +12,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const openai = getOpenAIClient();
-    const model = getModelName('chat');
+    const openai = await getOpenAIClient();
+    const model = await getModelName('chat');
 
     const prompt = `You are an expert interviewer providing feedback on an interview response.
 
-Role: ${role}
-Difficulty Level: ${difficulty}
+Topic: ${topic || 'General Interview'}
+Difficulty Level: ${difficulty || 'Medium'}
 
 Interview Question:
 ${question}

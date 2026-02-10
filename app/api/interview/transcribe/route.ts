@@ -14,8 +14,8 @@ export async function POST(request: NextRequest) {
     }
 
     // Check if transcription is available for the current provider
-    if (!isTranscriptionAvailable()) {
-      const provider = getAIProvider();
+    if (!(await isTranscriptionAvailable())) {
+      const provider = await getAIProvider();
       return NextResponse.json(
         { 
           error: `Audio transcription is not available for provider: ${provider}. Please use OpenAI provider for transcription support.`,
@@ -25,12 +25,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const openai = getOpenAIClient();
+    const openai = await getOpenAIClient();
 
     // Convert File to format accepted by OpenAI
     const transcription = await openai.audio.transcriptions.create({
       file: audioFile,
-      model: getModelName('transcription'),
+      model: await getModelName('transcription'),
       language: 'en',
     });
 
